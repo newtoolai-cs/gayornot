@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Orientation Quiz</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #111111;
+    --muted: #777777;
+    --line: #e5e5e5;
+    --soft: #f5f5f5;
+    --green-screen: #00b140;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    background: var(--green-screen);
+  }
+
+  /* iPhone frame */
+  .phone {
+    width: 390px;
+    height: 844px;
+    max-height: calc(100vh - 40px);
+    background: #1a1a1a;
+    border-radius: 50px;
+    padding: 10px;
+    box-shadow:
+      0 0 0 2px #2a2a2a,
+      0 30px 80px rgba(0,0,0,0.4),
+      0 10px 30px rgba(0,0,0,0.2);
+    position: relative;
+  }
+
+  /* Inner screen */
+  .container {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    border-radius: 40px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .header .title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .header .step {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .progress {
+    height: 2px;
+    background: var(--soft);
+    border-radius: 2px;
+    margin-bottom: 32px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--ink);
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .screen {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    /* Bottom padding raises the button ~2cm above the bottom edge */
+    padding-bottom: 75px;
+    overflow-y: auto;
+  }
+
+  .screen.active {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .screen::-webkit-scrollbar { display: none; }
+  .screen { scrollbar-width: none; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    margin-bottom: 22px;
+  }
+
+  p.lead {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  .spacer { flex: 1; }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .option {
+    width: 100%;
+    text-align: left;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 15px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .option:hover {
+    border-color: var(--ink);
+  }
+
+  .option.selected {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  .btn:hover { opacity: 0.85; }
+
+  .btn.secondary {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+
+  .btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .back {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+    margin-bottom: 14px;
+    align-self: flex-start;
+  }
+
+  .back:hover { color: var(--ink); }
+
+  /* Result */
+  .result-card {
+    text-align: center;
+    padding: 36px 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 20px;
+  }
+
+  .result-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 14px;
+  }
+
+  .result-title {
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+
+  .result-percent {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .result-blurb {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .disclaimer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 16px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="container">
+
+    <div class="header">
+      <div class="title">Orientation Quiz</div>
+      <div class="step" id="stepIndicator">Start</div>
+    </div>
+
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+    <!-- INTRO -->
+    <div class="screen active" id="intro">
+      <h1>Find out your orientation.</h1>
+      <p class="lead">Six honest questions about who you notice and who you're drawn to. Nothing is saved or shared.</p>
+      <div class="spacer"></div>
+      <button class="btn" onclick="show('gender')">Start</button>
+    </div>
+
+    <!-- GENDER -->
+    <div class="screen" id="gender">
+      <button class="back" onclick="show('intro')">← Back</button>
+      <h2>What's your gender?</h2>
+      <div class="options" id="genderOptions">
+        <button class="option" onclick="selectGender(this, 'male')">Male</button>
+        <button class="option" onclick="selectGender(this, 'female')">Female</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="genderContinue" onclick="startQuiz()" disabled>Continue</button>
+    </div>
+
+    <!-- QUESTION -->
+    <div class="screen" id="question">
+      <button class="back" onclick="goBack()">← Back</button>
+      <h2 id="questionText"></h2>
+      <div class="options" id="answers"></div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="screen" id="result">
+      <div class="result-card">
+        <div class="result-label">Your result</div>
+        <div class="result-title" id="resultTitle"></div>
+        <div class="result-percent" id="resultPercent"></div>
+      </div>
+      <p class="result-blurb" id="resultBlurb"></p>
+      <div class="spacer"></div>
+      <button class="btn secondary" onclick="restart()">Retake</button>
+      <p class="disclaimer">For fun and self-reflection only. Your identity is yours to define.</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let userGender = null;
+  let currentQ = 0;
+  let answers = [];
+  const totals = { m: 0, f: 0 };
+
+  const questions = [
+    {
+      q: "Whose attention do you secretly want when you walk into a room?",
+      a: [
+        { t: "A confident, charismatic man's",              s: { m: 3, f: 0 } },
+        { t: "A woman who makes your heart skip",           s: { m: 0, f: 3 } },
+        { t: "Both — honestly, in equal measure",           s: { m: 2, f: 2 } },
+        { t: "Depends on the mood and the person",          s: { m: 1, f: 1 } }
+      ]
+    },
+    {
+      q: "Picture your ideal slow Sunday morning. Who's there?",
+      a: [
+        { t: "Him. Coffee, his shirt, quiet light.",         s: { m: 3, f: 0 } },
+        { t: "Her. Soft light, tangled sheets.",             s: { m: 0, f: 3 } },
+        { t: "Some weeks him, some weeks her",               s: { m: 2, f: 2 } },
+        { t: "Someone close — gender doesn't really matter", s: { m: 1, f: 1 } }
+      ]
+    },
+    {
+      q: "The first crush you actually remember — they were —",
+      a: [
+        { t: "A boy. I knew right away.",                    s: { m: 3, f: 0 } },
+        { t: "A girl. I almost didn't tell anyone.",         s: { m: 0, f: 3 } },
+        { t: "One of each — at the same time, actually",     s: { m: 2, f: 2 } },
+        { t: "Honestly, too many to say",                    s: { m: 1, f: 1 } }
+      ]
+    },
+    {
+      q: "Watching a romance on screen — whose side are you really on?",
+      a: [
+        { t: "The male lead's",                              s: { m: 3, f: 0 } },
+        { t: "The female lead's",                            s: { m: 0, f: 3 } },
+        { t: "Both, depending on the scene",                 s: { m: 2, f: 2 } },
+        { t: "The couple as a whole, not one of them",       s: { m: 1, f: 1 } }
+      ]
+    },
+    {
+      q: "Have you ever caught yourself attracted to someone of your own gender?",
+      a: [
+        { t: "Yes — it's a regular thing for me",            s: { m: 3, f: 3 } },
+        { t: "Yes, more than once — both genders work",      s: { m: 2, f: 2 } },
+        { t: "Sometimes, but rarely",                        s: { m: 1, f: 1 } },
+        { t: "No, only the opposite gender",                 s: { m: 0, f: 0 }, oppositeOnly: true }
+      ]
+    },
+    {
+      q: "If you could spend one evening with anyone — who would it be?",
+      a: [
+        { t: "A man I'm in love with",                       s: { m: 3, f: 0 } },
+        { t: "A woman I'm in love with",                     s: { m: 0, f: 3 } },
+        { t: "Either works — whoever's free",                s: { m: 2, f: 2 } },
+        { t: "Someone I have feelings for — gender aside",   s: { m: 1, f: 1 } }
+      ]
+    }
+  ];
+
+  const results = {
+    straight: {
+      title: "Straight",
+      blurb: "Your answers point clearly toward the opposite gender. It's the most common orientation — and there's beauty in it: you know what you want, and you go for it."
+    },
+    gay: {
+      title: "Gay",
+      blurb: "The men in your answers weren't accidents — they were the whole sentence. You're part of a long, beautiful tradition of loving exactly who you love."
+    },
+    lesbian: {
+      title: "Lesbian",
+      blurb: "Your answers built a quiet altar to women. Not a phase — a whole way of seeing the world. There's a lineage here, and you're in it."
+    },
+    bi: {
+      title: "Bisexual",
+      blurb: "The truth your answers tell is plural. You don't switch — you contain. Some people get a wider window onto attraction, and you're one of them."
+    }
+  };
+
+  function selectGender(btn, g) {
+    document.querySelectorAll('#genderOptions .option').forEach(c => c.classList.remove('selected'));
+    btn.classList.add('selected');
+    userGender = g;
+    document.getElementById('genderContinue').disabled = false;
+  }
+
+  function startQuiz() {
+    if (!userGender) return;
+    currentQ = 0;
+    answers = [];
+    totals.m = 0;
+    totals.f = 0;
+    show('question');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const q = questions[currentQ];
+    document.getElementById('stepIndicator').textContent = 'Question ' + (currentQ + 1) + ' of ' + questions.length;
+    document.getElementById('progressBar').style.width = ((currentQ) / questions.length * 100) + '%';
+
+    document.getElementById('questionText').textContent = q.q;
+
+    const wrap = document.getElementById('answers');
+    wrap.innerHTML = '';
+    q.a.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.textContent = opt.t;
+      btn.onclick = () => selectAnswer(i, btn, opt);
+      wrap.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(i, btn, opt) {
+    document.querySelectorAll('#answers .option').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+
+    if (answers[currentQ]) {
+      const prev = answers[currentQ];
+      totals.m -= prev.s.m;
+      totals.f -= prev.s.f;
+    }
+    answers[currentQ] = opt;
+    totals.m += opt.s.m;
+    totals.f += opt.s.f;
+
+    setTimeout(() => {
+      if (currentQ < questions.length - 1) {
+        currentQ++;
+        renderQuestion();
+      } else {
+        document.getElementById('progressBar').style.width = '100%';
+        setTimeout(showResult, 350);
+      }
+    }, 280);
+  }
+
+  function goBack() {
+    if (currentQ > 0) {
+      currentQ--;
+      renderQuestion();
+    } else {
+      show('gender');
+    }
+  }
+
+  function showResult() {
+    document.getElementById('stepIndicator').textContent = 'Result';
+
+    const total = totals.m + totals.f;
+    const safe = total || 1;
+    const pm = totals.m / safe;
+    const pf = totals.f / safe;
+
+    const oppositeOnlyChosen = answers.some(a => a && a.oppositeOnly);
+
+    let key;
+    let pct;
+
+    const BI_THRESHOLD = 0.30;
+    const stronger = Math.max(pm, pf);
+    const weaker = Math.min(pm, pf);
+
+    if (oppositeOnlyChosen && weaker < 0.20) {
+      if (userGender === 'male') {
+        key = pf >= pm ? 'straight' : 'gay';
+      } else {
+        key = pm >= pf ? 'straight' : 'lesbian';
+      }
+      pct = Math.round(stronger * 100);
+    }
+    else if (weaker >= BI_THRESHOLD) {
+      key = 'bi';
+      pct = Math.round((1 - Math.abs(pm - pf)) * 100);
+    }
+    else {
+      if (userGender === 'male') {
+        key = pm > pf ? 'gay' : 'straight';
+      } else {
+        key = pf > pm ? 'lesbian' : 'straight';
+      }
+      pct = Math.round(stronger * 100);
+    }
+
+    pct = Math.max(65, Math.min(98, pct));
+
+    const r = results[key];
+    document.getElementById('resultTitle').textContent = r.title;
+    document.getElementById('resultPercent').textContent = pct + '% match';
+    document.getElementById('resultBlurb').textContent = r.blurb;
+
+    show('result');
+  }
+
+  function restart() {
+    userGender = null;
+    currentQ = 0;
+    answers = [];
+    totals.m = 0;
+    totals.f = 0;
+    document.querySelectorAll('.option').forEach(c => c.classList.remove('selected'));
+    document.getElementById('genderContinue').disabled = true;
+    document.getElementById('progressBar').style.width = '0%';
+    document.getElementById('stepIndicator').textContent = 'Start';
+    show('intro');
+  }
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+</script>
+
+</body>
+</html>
